@@ -8,10 +8,13 @@ every trick goes away by itself or with a click.
 
 - **As he walks, things go peppermint.** Under his path the keys, lamps, fader caps, meters and module tops turn
   candy-striped. They go back half a minute after he has passed.
+- **He strings up Christmas lights** behind him as he walks: swags of twinkling bulbs along the module tops, taken
+  down half a minute after he has gone (or click them down).
 - **Halfway, or when you click him, he plays one trick:**
 
   | Trick | On the screen |
   |---|---|
+  | Hanging on a VU meter | By both hands from a VU meter's bottom edge, swinging, the meter's face peppermint, 12 s (four times in ten) |
   | Candy cane mode | Striped fader caps, lit keys and module tops for 30 s |
   | Hooked fader | A candy cane hung on a fader cap; it rides the cap as the fader moves |
   | Reindeer | The model numbers on the module tops read DASHER, DANCER, PRANCER… for 20 s |

@@ -12,7 +12,10 @@
  * He is tiny (40 × 54 px; user: "tiny", "like 100 pixels max"). He walks along the top of a row of modules and, as he
  * walks, everything under his path goes peppermint (user: "as it walks things go peppermint", "all the lights… etc"):
  * the keys, the lamps, the fader caps, the meters, the module tops; they go back half a minute after he has passed.
- * Halfway, or when clicked, he plays one trick, then walks off the screen.
+ * Halfway, or when clicked, he plays one trick, then walks off the screen. He strings up Christmas lights as he goes
+ * (user: "peppermint also strings up light"): swags of twinkling bulbs along the module tops behind him, taken down
+ * half a minute after he has gone. And he hangs onto a VU meter (user: "and hangs onto the VU meter as well"): by
+ * both hands from its bottom edge, swinging, the meter gone peppermint, until a click or 12 s.
  *
  *   xtm.peppermint       'on' | 'off' (unset: the season decides)
  *   xtm.peppermint.cane  '1': candy cane mode stays on
@@ -39,6 +42,9 @@ const ELF = `<svg viewBox="0 0 60 80" width="40" height="54" aria-hidden="true">
   <circle cx="29" cy="34" r="12" fill="#f8d7b8"/><circle cx="24.5" cy="32" r="1.6" fill="#222"/><circle cx="33.5" cy="32" r="1.6" fill="#222"/>
   <circle cx="22" cy="37" r="2.2" fill="#f19a9a" opacity="0.7"/><circle cx="36" cy="37" r="2.2" fill="#f19a9a" opacity="0.7"/>
   <path d="M24 39 Q29 44 34 39" fill="none" stroke="#7a2b2b" stroke-width="1.5" stroke-linecap="round"/>
+  <path class="pep-arm-down" d="M16 49 L10 60 M42 49 L48 60" stroke="#1f8a3b" stroke-width="5" stroke-linecap="round"/>
+  <path class="pep-arm-up" d="M17 49 L12 30 L12 12 M41 49 L46 30 L46 12" fill="none" stroke="#1f8a3b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle class="pep-arm-up" cx="12" cy="11" r="3" fill="#f8d7b8"/><circle class="pep-arm-up" cx="46" cy="11" r="3" fill="#f8d7b8"/>
   <path d="M15 47 H43 L45 62 L41 59 L37 63 L33 59 L29 63 L25 59 L21 63 L17 59 L13 62Z" fill="#1f8a3b"/>
   <rect x="15" y="53" width="28" height="3.5" fill="#222"/><rect x="26" y="52.5" width="6" height="4.5" fill="none" stroke="#f4c430" stroke-width="1.2"/>
   <rect x="20" y="62" width="6" height="12" fill="url(#pepLegs)"/><rect x="32" y="62" width="6" height="12" fill="url(#pepLegs)"/>
@@ -151,6 +157,27 @@ const TRICKS: Record<string, () => boolean> = {
   },
 };
 
+/** The VU meters on the screen: the rack VUs and the big meters. */
+function shownVus(): Element[] {
+  return Array.from(document.querySelectorAll('.ir-vu-card, .xt-face')).filter((v) => {
+    const r = v.getBoundingClientRect();
+    return r.width > 40 && r.height > 24 && r.top > 0 && r.bottom < innerHeight - 70 && r.left > 0 && r.right < innerWidth;
+  });
+}
+/** Peppermint hangs by both hands from the bottom of a VU meter, swinging; the meter goes peppermint meanwhile. */
+TRICKS.hang = () => {
+  const v = pick(shownVus());
+  if (!v) return false;
+  const r = v.getBoundingClientRect();
+  v.classList.add('pep-minted');
+  const el = sticker('pep-hang', ELF, 12_000, (e) => Object.assign(e.style, { left: `${r.left + r.width / 2 - 20}px`, top: `${r.bottom - 12}px` }));
+  el.title = 'Peppermint hangs on the VU meter (click: let go)';
+  const off = () => v.classList.remove('pep-minted');
+  el.addEventListener('click', off);
+  setTimeout(off, 12_000);
+  return true;
+};
+
 /** Plays trick `name`, or one at random that can play now. */
 export function peppermintTrick(name?: string): string | null {
   const order = name ? [name] : Object.keys(TRICKS).sort(() => Math.random() - 0.5);
@@ -159,14 +186,14 @@ export function peppermintTrick(name?: string): string | null {
 }
 
 /** What goes peppermint under his feet: the lights and everything that lights. */
-const MINT = '.wbs-key, .pgf, [class*="lamp"], [class*="-led"], .led, canvas, .wbs-mod-top, .wbs-screw, [class*="dot"], .stc-hand';
+const MINT = '.ir-vu-card, .ir-vu-lamp, .xt-face, .wbs-key, .pgf, [class*="lamp"], [class*="-led"], .led, canvas, img, svg, .wbs-mod-top, .wbs-screw, [class*="dot"], .stc-hand';
 /** Turns peppermint everything in the modules below `x` (from the row's top at `y`) and turns it back 30 s on. */
 function mintAt(x: number, y: number): void {
   for (const m of shownMods()) {
     const r = m.getBoundingClientRect();
     if (x < r.left || x > r.right || y < r.top - 30 || y > r.bottom) continue;
     m.querySelectorAll<Element>(MINT).forEach((e) => {
-      if (e.classList.contains('pep-minted')) return;
+      if (e.classList.contains('pep-minted') || (e.tagName === 'svg' && e.parentElement?.closest('svg'))) return;
       const q = e.getBoundingClientRect();
       if (q.width && q.left < x + 14 && q.right > x - 14) {
         e.classList.add('pep-minted');
@@ -176,25 +203,48 @@ function mintAt(x: number, y: number): void {
   }
 }
 
+const BULBS = ['#ff2a3d', '#2adf5a', '#ffd23a', '#3aa8ff', '#ff8a1f', '#ff5ad1'];
+/** A string of Christmas lights along `y`, from `a` to `b` (swags of 64 px, a bulb every 16 px). */
+function lightsSvg(a: number, b: number, y: number): string {
+  const x0 = Math.min(a, b), x1 = Math.max(a, b), SW = 64, n = Math.max(1, Math.round((x1 - x0) / SW));
+  const w = (x1 - x0) / n;
+  let d = `M0 4`, bulbs = '';
+  for (let i = 0; i < n; i++) {
+    const s = i * w;
+    d += ` Q${(s + w / 2).toFixed(1)} 22 ${(s + w).toFixed(1)} 4`;
+    for (let j = 1; j < 4; j++) {
+      const t = j / 4, x = s + t * w, yy = 4 + 2 * t * (1 - t) * 18; // the curve's height at t
+      bulbs += `<g transform="translate(${x.toFixed(1)} ${yy.toFixed(1)})"><rect x="-1.5" y="0" width="3" height="3" fill="#2a4a2a"/><ellipse class="pep-bulb" cy="6.5" rx="3" ry="4.4" fill="${BULBS[(i * 3 + j) % BULBS.length]}" style="animation-delay:${((i * 3 + j) % 5) * 0.23}s"/></g>`;
+    }
+  }
+  return `<svg width="${(x1 - x0).toFixed(0)}" height="34" style="left:${x0.toFixed(0)}px;top:${(y - 4).toFixed(0)}px" aria-hidden="true"><path d="${d}" fill="none" stroke="#1d3a1d" stroke-width="1.4"/>${bulbs}</svg>`;
+}
+
 let elf: HTMLElement | null = null;
 /** Peppermint walks along the top of a row of modules, minting all under him; halfway (or clicked) he plays a trick. */
-export function peppermintVisit(): void {
+export function peppermintVisit(opts: { ltr?: boolean } = {}): void {
   if (elf || document.hidden) return;
   const m = pick(shownMods().filter((x) => x.getBoundingClientRect().top > 60));
   if (!m) return;
   const y = m.getBoundingClientRect().top;
-  const ltr = Math.random() < 0.5, W = innerWidth, run = 14_000 + Math.random() * 6_000;
+  const ltr = opts.ltr ?? Math.random() < 0.5, W = innerWidth, run = 14_000 + Math.random() * 6_000;
   const el = document.createElement('button');
   el.type = 'button'; el.className = `pep-elf${ltr ? '' : ' pep-left'}`; el.innerHTML = ELF;
   el.title = 'Peppermint! (click him)'; el.setAttribute('aria-label', 'Peppermint, the Christmas gremlin');
   el.style.top = `${y - 52}px`;
   document.body.append(el);
   elf = el;
+  // the lights he strings up behind him; down 30 s after he has gone
+  const lights = document.createElement('div');
+  lights.className = 'pep-lights'; lights.title = 'Peppermint strung these up (click: down)';
+  lights.addEventListener('click', () => lights.remove());
+  document.body.append(lights);
+  const x0 = ltr ? 0 : W;
   let played = false, t0 = performance.now(), last = 0;
   const trick = () => {
     if (played) return;
     played = true;
-    const did = peppermintTrick();
+    const did = (Math.random() < 0.4 && peppermintTrick('hang')) || peppermintTrick();
     el.dataset.says = did ? 'hee hee!' : 'ho ho!';
     setTimeout(() => delete el.dataset.says, 1_800);
   };
@@ -202,10 +252,10 @@ export function peppermintVisit(): void {
   const step = (now: number) => {
     if (!el.isConnected) return;
     const k = (now - t0) / run;
-    if (k >= 1) { el.remove(); if (elf === el) elf = null; return; }
+    if (k >= 1) { el.remove(); if (elf === el) elf = null; setTimeout(() => { lights.classList.add('pep-down'); setTimeout(() => lights.remove(), 1_200); }, 30_000); return; }
     const x = ltr ? -40 + k * (W + 80) : W + 40 - k * (W + 80);
     el.style.left = `${x - 20}px`;
-    if (now - last > 90) { last = now; mintAt(x, y); }
+    if (now - last > 90) { last = now; mintAt(x, y); lights.innerHTML = lightsSvg(x0, Math.max(0, Math.min(W, x)), y); }
     if (k > 0.5) trick();
     requestAnimationFrame(step);
   };
