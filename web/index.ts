@@ -262,6 +262,27 @@ export function peppermintVisit(opts: { ltr?: boolean } = {}): void {
   requestAnimationFrame(step);
 }
 
+/**
+ * Peppermint brings a coffee cup (user, 2026-12-19: "every hour it adds a coffee cup somewhere by peppermint"): he pops
+ * up beside the point (x, y) of the screen, says what the hour is, puts the cup down (`drop` runs halfway) and hops off.
+ * Gives false when he is not visiting (switched off, or out of season): the caller drops the cup alone.
+ */
+export function peppermintBrings(x: number, y: number, says: string, drop: () => void): boolean {
+  if (!peppermintOn() || document.hidden) { return false; }
+  const el = document.createElement('button');
+  el.type = 'button'; el.className = 'pep-elf pep-brings'; el.innerHTML = ELF;
+  el.title = 'Peppermint brings a coffee for the hour'; el.setAttribute('aria-label', 'Peppermint, the Christmas gremlin');
+  el.style.left = `${Math.max(0, Math.min(innerWidth - 40, x - 20))}px`; el.style.top = `${Math.max(0, y - 54)}px`;
+  el.dataset.says = says;
+  document.body.append(el);
+  const away = () => el.remove();
+  el.addEventListener('click', away);
+  setTimeout(drop, 900);
+  setTimeout(() => { delete el.dataset.says; el.classList.add('pep-hop'); }, 2_600);
+  setTimeout(away, 3_200);
+  return true;
+}
+
 let timer = 0;
 /** The next visit: three to seven minutes on. */
 function plan(first = false): void {
@@ -300,5 +321,5 @@ export function initPeppermint(): void {
   paintCane();
   plan(true);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !timer) plan(); });
-  (window as unknown as { xtmPeppermint?: object }).xtmPeppermint = { visit: peppermintVisit, trick: peppermintTrick };
+  (window as unknown as { xtmPeppermint?: object }).xtmPeppermint = { visit: peppermintVisit, trick: peppermintTrick, brings: peppermintBrings };
 }
