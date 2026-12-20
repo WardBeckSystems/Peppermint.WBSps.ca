@@ -1,0 +1,49 @@
+/* PEPPERMINT, the Christmas gremlin (index.ts; user, 2026-12-19). Everything here is on the screen only. */
+
+/* candy cane mode (CANE, or his trick): striped fader caps, lit keys and module tops */
+html.pep-cane .pgf { --cap-fill: url(#pepCaneCap); }
+html.pep-cane .wbs-key.active {
+  background: repeating-linear-gradient(45deg, #d4142a 0 6px, #fdfdfd 6px 12px) !important;
+  color: #3a0008 !important; text-shadow: 0 0 2px #fff, 0 0 2px #fff;
+}
+html.pep-cane .wbs-mod-top { box-shadow: inset 0 -3px 0 0 transparent; background-image: repeating-linear-gradient(45deg, rgba(212, 20, 42, 0.55) 0 5px, rgba(255, 255, 255, 0.35) 5px 10px); }
+
+/* Peppermint: tiny, walking along the top of a row of modules, a little bounce in each step */
+.pep-elf { position: fixed; z-index: 9000; width: 40px; height: 54px; padding: 0; border: 0; background: none; cursor: pointer;
+  animation: pep-step 0.36s ease-in-out infinite alternate; transform-origin: 50% 100%; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, 0.5)); }
+.pep-elf.pep-left svg { scale: -1 1; }
+.pep-elf svg { display: block; }
+.pep-elf::after { content: attr(data-says); position: absolute; left: 70%; top: -14px; white-space: nowrap; padding: 2px 6px; border-radius: 8px;
+  background: #fff; color: #b10f22; font: 800 11px/1.2 system-ui, sans-serif; opacity: 0; pointer-events: none; }
+.pep-elf[data-says]::after { opacity: 1; }
+.pep-elf.pep-hop { animation: pep-hop 0.5s ease-out; }
+@keyframes pep-step { from { translate: 0 0; rotate: -5deg; } to { translate: 0 -3px; rotate: 5deg; } }
+@keyframes pep-hop { 50% { translate: 0 -22px; } }
+
+/* as he walks, everything under him goes peppermint (index.ts mintAt), back 30 s on */
+.pep-minted:not(canvas):not(svg *):not(.pgf) { background-image: repeating-linear-gradient(45deg, rgba(212, 20, 42, 0.9) 0 4px, rgba(255, 255, 255, 0.9) 4px 8px) !important;
+  box-shadow: 0 0 6px 1px rgba(255, 60, 80, 0.7) !important; transition: box-shadow 0.4s; }
+.wbs-key.pep-minted { color: #3a0008 !important; text-shadow: 0 0 2px #fff, 0 0 2px #fff; }
+.pgf.pep-minted { --cap-fill: url(#pepCaneCap); }
+canvas.pep-minted, svg .pep-minted { filter: hue-rotate(-120deg) saturate(2.2) brightness(1.1); }
+
+/* his tricks */
+.pep-sticker { position: fixed; z-index: 8999; cursor: pointer; }
+.pep-hook { width: 20px; height: 50px; transform-origin: 30% 10%; animation: pep-swing 1.6s ease-in-out infinite; filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.6)); }
+@keyframes pep-swing { 0%, 100% { rotate: -14deg; } 50% { rotate: 14deg; } }
+.pep-swirl svg { width: 100%; height: 100%; animation: pep-spin 2.4s linear infinite; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.6)); }
+@keyframes pep-spin { to { rotate: 360deg; } }
+.pep-prompter { left: 0; right: 0; top: 0; height: 26px; overflow: hidden; background: rgba(10, 30, 15, 0.92); border-bottom: 2px solid #d4142a; }
+.pep-prompter span { position: absolute; top: 4px; white-space: nowrap; color: #fff; font: 800 15px/1 system-ui, sans-serif; letter-spacing: 0.06em; animation: pep-crawl 20s linear both; }
+@keyframes pep-crawl { from { left: 100%; } to { left: -120%; } }
+.pep-deer { color: #d4142a !important; }
+.pep-gel-red { filter: sepia(0.7) saturate(3) hue-rotate(-35deg); transition: filter 0.6s; }
+.pep-gel-green { filter: sepia(0.7) saturate(3) hue-rotate(70deg); transition: filter 0.6s; }
+.pep-jingle { animation: pep-jingle 0.18s ease-in-out 12 alternate; }
+@keyframes pep-jingle { from { rotate: -4deg; } to { rotate: 4deg; } }
+
+.pep-keys { display: flex; flex-direction: column; gap: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pep-elf, .pep-hook, .pep-swirl svg, .pep-jingle { animation: none; }
+}
