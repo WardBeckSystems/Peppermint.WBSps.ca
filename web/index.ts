@@ -7,7 +7,8 @@
  *
  * Rules: every trick is on the screen only and goes away by itself (or with a click). Peppermint never touches the
  * audio, the Tap or a setting. He visits from 1 December to 6 January unless switched off; he can be switched on any
- * day (SETTINGS ▸ THEME ▸ PEPPERMINT). CANE: candy cane mode, kept on (striped fader caps, lit keys and module tops).
+ * day (SETTINGS ▸ THEME ▸ PEPPERMINT). CANE: candy cane mode, kept on (striped fader caps, lit keys and module tops,
+ * and the VU meter needles candy canes: user, 2026-12-20: "peppermint should change the VU meter needles to candy canes").
  *
  * He is tiny (40 × 54 pixels; user: "tiny", `"like 100 pixels max"`). He walks along the top of a row of modules and, as he
  * walks, everything under his path goes peppermint (user: "as it walks things go peppermint", "all the lights…" and so on):
@@ -61,7 +62,8 @@ const SWIRL = `<svg viewBox="-50 -50 100 100" aria-hidden="true"><circle r="48" 
 }<circle r="7" fill="#fff"/></svg>`;
 /** The patterns the candy cane mode fills with (the fader caps take url(#pepCaneCap)). */
 const PATTERN_DEFINITIONS = `<svg id="pep-defs" width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <pattern id="pepCaneCap" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#fdfdfd"/><rect width="5" height="10" fill="#d4142a"/></pattern></defs></svg>`;
+  <pattern id="pepCaneCap" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="10" height="10" fill="#fdfdfd"/><rect width="5" height="10" fill="#d4142a"/></pattern>
+  <pattern id="pepCaneNeedle" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><rect width="14" height="14" fill="#fdfdfd"/><rect width="7" height="14" fill="#d4142a"/></pattern></defs></svg>`;
 
 const REINDEER = ['DASHER', 'DANCER', 'PRANCER', 'VIXEN', 'COMET', 'CUPID', 'DONNER', 'BLITZEN', 'RUDOLPH'];
 const PROMPTER = [
