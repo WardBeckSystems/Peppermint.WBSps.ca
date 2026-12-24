@@ -318,7 +318,7 @@ export function mountPeppermintKeys(host: HTMLElement): void {
 }
 
 /** Starts Peppermint: the patterns, candy cane mode if kept, the first visit. */
-export function initPeppermint(): void {
+export function initialisePeppermint(): void {
   if (!document.getElementById('pep-defs')) document.body.insertAdjacentHTML('beforeend', PATTERN_DEFINITIONS);
   paintCane();
   plan(true);

@@ -35,7 +35,7 @@ on or off on any day. **CANE** keeps candy cane mode on.
 
 ## In the XTM
 
-`web/index.ts` exports `initPeppermint()` (called at start-up), `mountPeppermintKeys(host)` (the SETTINGS keys),
+`web/index.ts` exports `initialisePeppermint()` (called at start-up), `mountPeppermintKeys(host)` (the SETTINGS keys),
 `peppermintVisit()` and `peppermintTrick(name?)`. In a browser console: `xtmPeppermint.visit()`,
 `xtmPeppermint.trick('swirl')`.
 
