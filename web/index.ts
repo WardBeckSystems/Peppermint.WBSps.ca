@@ -73,13 +73,55 @@ const PROMPTER = [
   'NORTH POLE BUREAU · weather: 100% chance of peppermint',
 ];
 
-/** The modules that are on the screen now. */
-function shownModules(): HTMLElement[] {
-  const HEIGHT = innerHeight, WIDTH = innerWidth;
-  return Array.from(document.querySelectorAll<HTMLElement>('.wbs-mod')).filter((module) => {
-    const bounds = module.getBoundingClientRect();
-    return bounds.width > 40 && bounds.height > 80 && bounds.bottom > 0 && bounds.right > 0 && bounds.top < HEIGHT && bounds.left < WIDTH && !module.closest('dialog, [hidden]');
+/**
+ * The page is being switched for this long after a click, a key or a resize (each view switch of the console ends with a
+ * window resize). He waits meanwhile: a box read then would lay out the half-built page (issue #354).
+ */
+const SWITCH_QUIET_MILLISECONDS = 600;
+let switchingUntil = 0;
+const switching = () => performance.now() < switchingUntil;
+/** Notes a switch of the page. A click on Peppermint's own things switches nothing. */
+function noteSwitch(switchEvent: Event): void {
+  if (switchEvent.target instanceof Element && switchEvent.target.closest('.pep-elf, .pep-box, .pep-lights, .pep-keys')) return;
+  switchingUntil = performance.now() + SWITCH_QUIET_MILLISECONDS;
+}
+
+/** The modules that the IntersectionObserver reports on the screen, so that the rest of the page is never measured. */
+const onScreen = new Set<HTMLElement>();
+let watched = new WeakSet<Element>();
+let observer: IntersectionObserver | null = null;
+/** Watches each module not watched yet. Gives how many are new: the observer reports them after the next frame. */
+function watchModules(): number {
+  observer ??= new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) onScreen.add(entry.target as HTMLElement); else onScreen.delete(entry.target as HTMLElement);
+    }
   });
+  let added = 0;
+  for (const module of document.getElementsByClassName('wbs-mod')) {
+    if (watched.has(module)) continue;
+    watched.add(module); observer.observe(module); added++;
+  }
+  return added;
+}
+/** Stops watching (Peppermint switched off). */
+function unwatchModules(): void {
+  observer?.disconnect(); observer = null;
+  onScreen.clear(); watched = new WeakSet<Element>();
+}
+
+type ShownModule = { module: HTMLElement; bounds: DOMRect };
+/** The modules that are on the screen now, each with its box. Reads only: call it before any change to the page. */
+function shownModules(): ShownModule[] {
+  watchModules();
+  const HEIGHT = innerHeight, WIDTH = innerWidth, shown: ShownModule[] = [];
+  for (const module of onScreen) {
+    if (!module.isConnected || module.closest('dialog, [hidden]')) continue;
+    const bounds = module.getBoundingClientRect();
+    if (bounds.width > 40 && bounds.height > 80 && bounds.bottom > 0 && bounds.right > 0 && bounds.top < HEIGHT && bounds.left < WIDTH) shown.push({ module, bounds });
+  }
+  // from left to right, row by row: neighbours in the list are neighbours on the screen (the two gels)
+  return shown.sort((first, second) => first.bounds.top - second.bounds.top || first.bounds.left - second.bounds.left);
 }
 const pick = <Item>(items: Item[]): Item | undefined => items[Math.floor(Math.random() * items.length)];
 /** Puts a fixed box on the page, gone after `milliseconds` or a click. */
@@ -110,6 +152,7 @@ const TRICKS: Record<string, () => boolean> = {
     const hook = sticker('pep-hook', CANE_SVG, 30_000, () => {});
     const ride = () => {
       if (!hook.isConnected) return;
+      if (switching()) { requestAnimationFrame(ride); return; }
       const bounds = cap.getBoundingClientRect();
       hook.style.left = `${bounds.right - 6}px`; hook.style.top = `${bounds.top + bounds.height * 0.3}px`;
       requestAnimationFrame(ride);
@@ -119,7 +162,7 @@ const TRICKS: Record<string, () => boolean> = {
   },
   // the reindeer on the scribble strips (the model numbers on the module tops)
   reindeer: () => {
-    const tops = shownModules().map((module) => module.querySelector<HTMLElement>(':scope > .wbs-mod-top > span:last-child')).filter((span): span is HTMLElement => !!span && !span.children.length).slice(0, 9);
+    const tops = shownModules().map(({ module }) => module.querySelector<HTMLElement>(':scope > .wbs-mod-top > span:last-child')).filter((span): span is HTMLElement => !!span && !span.children.length).slice(0, 9);
     if (!tops.length) return false;
     const was = tops.map((span) => span.textContent ?? '');
     tops.forEach((span, spanIndex) => { span.textContent = REINDEER[spanIndex]; span.classList.add('pep-deer'); });
@@ -131,16 +174,16 @@ const TRICKS: Record<string, () => boolean> = {
     const modules = shownModules();
     if (modules.length < 2) return false;
     const first = Math.floor(Math.random() * (modules.length - 1));
-    const two = [modules[first], modules[first + 1]];
+    const two = [modules[first].module, modules[first + 1].module];
     two[0].classList.add('pep-gel-red'); two[1].classList.add('pep-gel-green');
     setTimeout(() => two.forEach((module) => module.classList.remove('pep-gel-red', 'pep-gel-green')), 10_000);
     return true;
   },
   // the colour bars swapped for a spinning peppermint swirl
   swirl: () => {
-    const module = pick(shownModules());
-    if (!module) return false;
-    const bounds = module.getBoundingClientRect(), diameter = Math.min(bounds.width, bounds.height, 220) * 0.8;
+    const shown = pick(shownModules());
+    if (!shown) return false;
+    const { bounds } = shown, diameter = Math.min(bounds.width, bounds.height, 220) * 0.8;
     sticker('pep-swirl', SWIRL, 12_000, (box) => Object.assign(box.style, { left: `${bounds.left + bounds.width / 2 - diameter / 2}px`, top: `${bounds.top + bounds.height / 2 - diameter / 2}px`, width: `${diameter}px`, height: `${diameter}px` }));
     return true;
   },
@@ -189,19 +232,23 @@ export function peppermintTrick(name?: string): string | null {
 
 /** What goes peppermint under his feet: the lights and everything that lights. */
 const MINT = '.ir-vu-card, .ir-vu-lamp, .xt-face, .wbs-key, .pgf, [class*="lamp"], [class*="-led"], .led, canvas, img, svg, .wbs-mod-top, .wbs-screw, [class*="dot"], .stc-hand';
-/** Turns peppermint everything in the modules below `horizontal` (from the row's top at `vertical`) and turns it back 30 seconds on. */
+/**
+ * Turns peppermint everything in the modules below `horizontal` (from the row's top at `vertical`) and turns it back 30
+ * seconds on. All the boxes are read first, then all the classes are changed: one layout at most, not one an element.
+ */
 function mintAt(horizontal: number, vertical: number): void {
-  for (const module of shownModules()) {
-    const bounds = module.getBoundingClientRect();
+  const under: Element[] = [];
+  for (const { module, bounds } of shownModules()) {
     if (horizontal < bounds.left || horizontal > bounds.right || vertical < bounds.top - 30 || vertical > bounds.bottom) continue;
-    module.querySelectorAll<Element>(MINT).forEach((element) => {
-      if (element.classList.contains('pep-minted') || (element.tagName === 'svg' && element.parentElement?.closest('svg'))) return;
-      const bounds = element.getBoundingClientRect();
-      if (bounds.width && bounds.left < horizontal + 14 && bounds.right > horizontal - 14) {
-        element.classList.add('pep-minted');
-        setTimeout(() => element.classList.remove('pep-minted'), 30_000);
-      }
-    });
+    for (const element of module.querySelectorAll<Element>(MINT)) {
+      if (element.classList.contains('pep-minted') || (element.tagName === 'svg' && element.parentElement?.closest('svg'))) continue;
+      const elementBounds = element.getBoundingClientRect();
+      if (elementBounds.width && elementBounds.left < horizontal + 14 && elementBounds.right > horizontal - 14) under.push(element);
+    }
+  }
+  for (const element of under) {
+    element.classList.add('pep-minted');
+    setTimeout(() => element.classList.remove('pep-minted'), 30_000);
   }
 }
 
@@ -223,12 +270,17 @@ function lightsSvg(from: number, to: number, vertical: number): string {
 }
 
 let elf: HTMLElement | null = null;
+/** The visit that waits for a switch of the page to end. */
+let visitRetry = 0;
 /** Peppermint walks along the top of a row of modules, minting all under him; halfway (or clicked) he plays a trick. */
 export function peppermintVisit(options: { ltr?: boolean } = {}): void {
+  clearTimeout(visitRetry);
   if (elf || document.hidden) return;
-  const module = pick(shownModules().filter((candidate) => candidate.getBoundingClientRect().top > 60));
-  if (!module) return;
-  const vertical = module.getBoundingClientRect().top;
+  // not while the page is switched, nor before the observer has reported new modules: a little later
+  if (switching() || watchModules()) { visitRetry = window.setTimeout(() => peppermintVisit(options), SWITCH_QUIET_MILLISECONDS); return; }
+  const shown = pick(shownModules().filter((candidate) => candidate.bounds.top > 60));
+  if (!shown) return;
+  const vertical = shown.bounds.top;
   const ltr = options.ltr ?? Math.random() < 0.5, WIDTH = innerWidth, run = 14_000 + Math.random() * 6_000;
   const elfButton = document.createElement('button');
   elfButton.type = 'button'; elfButton.className = `pep-elf${ltr ? '' : ' pep-left'}`; elfButton.innerHTML = ELF;
@@ -242,7 +294,7 @@ export function peppermintVisit(options: { ltr?: boolean } = {}): void {
   lights.addEventListener('click', () => lights.remove());
   document.body.append(lights);
   const start = ltr ? 0 : WIDTH;
-  let played = false, startTime = performance.now(), last = 0;
+  let played = false, startTime = performance.now(), last = 0, previousFrame = startTime;
   const trick = () => {
     if (played) return;
     played = true;
@@ -253,11 +305,18 @@ export function peppermintVisit(options: { ltr?: boolean } = {}): void {
   elfButton.addEventListener('click', () => { trick(); elfButton.classList.add('pep-hop'); setTimeout(() => elfButton.classList.remove('pep-hop'), 500); startTime -= run * 0.25; });
   const step = (now: number) => {
     if (!elfButton.isConnected) return;
+    const frameDuration = Math.max(0, now - previousFrame);
+    previousFrame = now;
+    // the page is being switched: he stands still and does nothing, then walks on from there
+    if (switching()) { startTime += frameDuration; requestAnimationFrame(step); return; }
     const progress = (now - startTime) / run;
     if (progress >= 1) { elfButton.remove(); if (elf === elfButton) elf = null; setTimeout(() => { lights.classList.add('pep-down'); setTimeout(() => lights.remove(), 1_200); }, 30_000); return; }
     const horizontal = ltr ? -40 + progress * (WIDTH + 80) : WIDTH + 40 - progress * (WIDTH + 80);
+    // the boxes are read (mintAt) before he moves and the lights are drawn again
+    const due = now - last > 90;
+    if (due) { last = now; mintAt(horizontal, vertical); }
     elfButton.style.left = `${horizontal - 20}px`;
-    if (now - last > 90) { last = now; mintAt(horizontal, vertical); lights.innerHTML = lightsSvg(start, Math.max(0, Math.min(WIDTH, horizontal)), vertical); }
+    if (due) { lights.innerHTML = lightsSvg(start, Math.max(0, Math.min(WIDTH, horizontal)), vertical); }
     if (progress > 0.5) trick();
     requestAnimationFrame(step);
   };
@@ -290,6 +349,7 @@ let timer = 0;
 function plan(first = false): void {
   clearTimeout(timer);
   if (!peppermintOn()) return;
+  watchModules();
   timer = window.setTimeout(() => { peppermintVisit(); plan(); }, first ? 45_000 : (3 + Math.random() * 4) * 60_000);
 }
 
@@ -310,7 +370,7 @@ export function mountPeppermintKeys(host: HTMLElement): void {
     if (key.dataset.pep === 'on') {
       const on = !peppermintOn();
       put(KEY, on === season() ? null : on ? 'on' : 'off');
-      if (on) { plan(); setTimeout(peppermintVisit, 600); } else { clearTimeout(timer); elf?.remove(); elf = null; }
+      if (on) { plan(); setTimeout(peppermintVisit, 600); } else { clearTimeout(timer); clearTimeout(visitRetry); elf?.remove(); elf = null; unwatchModules(); }
     } else { put(CANE, caneKept() ? null : '1'); paintCane(); }
     paint();
   });
@@ -321,6 +381,7 @@ export function mountPeppermintKeys(host: HTMLElement): void {
 export function initialisePeppermint(): void {
   if (!document.getElementById('pep-defs')) document.body.insertAdjacentHTML('beforeend', PATTERN_DEFINITIONS);
   paintCane();
+  for (const switchType of ['click', 'keydown', 'resize']) addEventListener(switchType, noteSwitch, { capture: true, passive: true });
   plan(true);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !timer) plan(); });
   (window as unknown as { xtmPeppermint?: object }).xtmPeppermint = { visit: peppermintVisit, trick: peppermintTrick, brings: peppermintBrings };
