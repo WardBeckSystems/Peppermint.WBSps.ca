@@ -1,0 +1,36 @@
+{
+ "format": 1,
+ "units": {
+  "tests": {
+   "format": 1,
+   "unit": "tests",
+   "status": "skipped",
+   "why": "no test/module-test.json: this module is not tested",
+   "date": "2026-12-26T13:37:12Z",
+   "fingerprint": "e9d6de9e0e83bb31db8c98e90ecb73e05b3cfbc59895a2f01e7d49c6932b9c43",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "4ec0488d5b532db5525e2b53070dae1c488a01d1",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "25758141b0c6"
+  }
+ },
+ "sets": {
+  "25758141b0c6": [
+   "Peppermint.WBSps.ca/LICENSE",
+   "Peppermint.WBSps.ca/NOTICE",
+   "Peppermint.WBSps.ca/README.md",
+   "Peppermint.WBSps.ca/TEST.md",
+   "Peppermint.WBSps.ca/midi/README.md",
+   "Peppermint.WBSps.ca/midi/profile.json",
+   "Peppermint.WBSps.ca/module-interface.json",
+   "Peppermint.WBSps.ca/module.json",
+   "Peppermint.WBSps.ca/test/run.mjs",
+   "Peppermint.WBSps.ca/web/index.ts",
+   "Peppermint.WBSps.ca/web/peppermint.css"
+  ]
+ }
+}
