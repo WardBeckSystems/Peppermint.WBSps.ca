@@ -8,6 +8,41 @@ No module of its own: Peppermint is a seasonal screen gremlin, not a module: he 
 along the tops of the modules and plays tricks on the screen. He does not touch the sound, the Audio Tap or a setting.
 Each trick goes away by itself. Most of them also go away with a click.
 
+## Manual
+
+**What it is.** Peppermint is a small Christmas elf that walks over the XTM. He is a decoration. He changes only the
+picture on your screen. The sound, the controls and the Audio Tap stay as they are.
+
+**He rests now.** Since 29 December 2026 the XTM does not start him, and SETTINGS does not show his keys. The text below
+tells how he works in an XTM that starts him.
+
+**When he comes.** From 1 December to 6 January he is on by himself. The first visit comes 45 seconds after the XTM
+starts. The next visits come three to seven minutes apart, while the browser tab is on the screen.
+
+### How to turn him on or off
+
+1. Open SETTINGS and go to THEME.
+2. Push PEPPERMINT. When the key is lit, he is on, and he comes at once. When it is dark, he is off and goes away.
+3. Push CANE to keep the candy stripes on the fader caps, the lit keys and the module tops. Push it again to remove them.
+
+This browser keeps the two keys. On any other date, he comes only when you push PEPPERMINT.
+
+### What you see
+
+- He walks along the tops of the modules. The parts below him get candy stripes, and a line of lights stays behind him.
+- Halfway he plays one trick, such as a candy cane on a fader cap or reindeer names in place of the model numbers.
+- Click him, and he plays his trick at once. Click the lights to remove them.
+- The stripes, the lights and the tricks go away by themselves. The lights stay the longest: 30 seconds after he leaves.
+
+### If something is wrong
+
+| What you see | Cause | What to do |
+|---|---|---|
+| A module shows a reindeer name in place of its model number. | This is one of his tricks. | Wait 20 seconds: the model number comes back. |
+| The candy stripes do not go away. | CANE is lit. | Push CANE in SETTINGS, THEME. |
+| SETTINGS, THEME has no PEPPERMINT key. | This XTM does not start him. | Nothing. He is not in this version. |
+| He does not come in December. | PEPPERMINT is dark, or the browser tab is hidden. | Push PEPPERMINT, and keep the tab on the screen. |
+
 ## How to use
 
 He visits from 1 December to 6 January. The first visit is 45 seconds after the XTM starts. The next visits are three
